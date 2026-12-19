@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The pure core: classification, regions, verdict engine, Uzbek texts, entities.
+    It references NOTHING (no EF Core, no ASP.NET, no I/O), which is what keeps the
+    verdict engine deterministic and testable. Keep it that way.
+  -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TenderFit.Domain.Tests" />
+  </ItemGroup>
+
+</Project>

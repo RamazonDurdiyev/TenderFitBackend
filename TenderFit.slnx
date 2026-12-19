@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TenderFit.Domain/TenderFit.Domain.csproj" />
+    <Project Path="src/TenderFit.Application/TenderFit.Application.csproj" />
+    <Project Path="src/TenderFit.Infrastructure/TenderFit.Infrastructure.csproj" />
+    <Project Path="src/TenderFit.Api/TenderFit.Api.csproj" />
+    <Project Path="src/TenderFit.Cli/TenderFit.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TenderFit.TestSupport/TenderFit.TestSupport.csproj" />
+    <Project Path="tests/TenderFit.Domain.Tests/TenderFit.Domain.Tests.csproj" />
+    <Project Path="tests/TenderFit.Application.Tests/TenderFit.Application.Tests.csproj" />
+    <Project Path="tests/TenderFit.Infrastructure.Tests/TenderFit.Infrastructure.Tests.csproj" />
+    <Project Path="tests/TenderFit.Api.Tests/TenderFit.Api.Tests.csproj" />
+  </Folder>
+</Solution>

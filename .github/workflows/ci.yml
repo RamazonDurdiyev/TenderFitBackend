@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    # PostgreSQL as a service container of the runner: no Docker needed on developer machines.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tenderfit
+          POSTGRES_PASSWORD: tenderfit
+          POSTGRES_DB: tenderfit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tenderfit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # Integration tests create and drop their own throwaway database next to this one.
+      TEST_DATABASE_URL: postgresql://tenderfit:tenderfit@localhost:5432/tenderfit
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore TenderFit.slnx
+
+      - name: Format
+        run: dotnet format TenderFit.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build TenderFit.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test TenderFit.slnx --configuration Release --no-build --logger "trx" --results-directory TestResults
+
+      - name: Migrate a clean database
+        env:
+          DATABASE_URL: postgresql://tenderfit:tenderfit@localhost:5432/tenderfit
+        run: dotnet run --project src/TenderFit.Cli --configuration Release --no-build -- migrate
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared test helpers: SYNTHETIC fixtures and in-memory implementations of the ports. Never shipped. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TenderFit.Application\TenderFit.Application.csproj" />
+  </ItemGroup>
+
+</Project>
