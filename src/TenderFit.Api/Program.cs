@@ -27,6 +27,9 @@ if (settings.ConnectionString is null && !Directory.Exists(settings.SnapshotDire
 
 var app = builder.AddTenderFitApi(settings).Build();
 app.UseTenderFitApi();
+app.Lifetime.ApplicationStarted.Register(() =>
+    Console.WriteLine(
+        $"TenderFit API ready: {string.Join(", ", app.Urls)} (data: {(settings.ConnectionString is null ? "snapshot in memory" : "PostgreSQL")})"));
 await app.RunAsync();
 return 0;
 

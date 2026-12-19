@@ -72,6 +72,52 @@ public sealed class LotUseCaseTests
     }
 
     [Fact]
+    public async Task ListLots_FiltersByClosingDays_IncludingTheBoundary()
+    {
+        var services = new TestServices();
+        services.Database.Tenders.AddRange(
+        [
+            Synthetic.Tender(1, endAt: Synthetic.FetchedAt.AddDays(3)),
+            Synthetic.Tender(2, endAt: Synthetic.FetchedAt.AddDays(3).AddSeconds(1)),
+        ]);
+
+        var result = await services.ListLots.ExecuteAsync(Query() with { ClosingInDays = 3 }, CancellationToken.None);
+
+        Assert.Equal([1L], result.Items.Select(item => item.Lot.Id));
+        Assert.Equal(1, result.Total);
+    }
+
+    [Fact]
+    public async Task ListLots_OrdersByMatch_BeforePaging()
+    {
+        var services = new TestServices();
+        services.Database.Tenders.AddRange(
+        [
+            Synthetic.Tender(1, categories: ["medical"], endAt: Synthetic.FetchedAt.AddDays(5)),
+            Synthetic.Tender(2, endAt: Synthetic.FetchedAt.AddDays(6)),
+        ]);
+
+        var first = await services.ListLots.ExecuteAsync(
+            Query(FurnitureProfile, sort: LotSort.Match, pageSize: 1), CancellationToken.None);
+
+        Assert.Equal(2, first.Total);
+        Assert.Equal(2L, Assert.Single(first.Items).Lot.Id);
+    }
+
+    [Fact]
+    public async Task ListLots_FiltersByVerdict_AndCountsOnlyMatches()
+    {
+        var services = new TestServices();
+        services.Database.Tenders.AddRange([Synthetic.Tender(1), Synthetic.Tender(2, categories: ["medical"])]);
+
+        var result = await services.ListLots.ExecuteAsync(
+            Query(FurnitureProfile) with { Verdict = Verdict.Kirma }, CancellationToken.None);
+
+        Assert.Equal(1, result.Total);
+        Assert.Equal(2L, Assert.Single(result.Items).Lot.Id);
+    }
+
+    [Fact]
     public async Task ListLots_Throws_WhenNothingImported() =>
         await Assert.ThrowsAsync<NoDataException>(() =>
             new TestServices(new InMemoryDatabase()).ListLots.ExecuteAsync(Query(), CancellationToken.None));

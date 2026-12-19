@@ -18,6 +18,7 @@ internal static class LotListQueryParser
     public const int DefaultPage = 1;
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
+    public const int MaxClosingInDays = 90;
 
     private const string ProfileCategories = "profileCategories";
     private const string ProfileRegions = "profileRegions";
@@ -52,19 +53,37 @@ internal static class LotListQueryParser
         {
             null or "endAt" => LotSort.EndAt,
             "budget" => LotSort.Budget,
-            var other => Invalid(LotSort.EndAt, "sort", $"sort must be 'endAt' or 'budget', not '{other}'", issues),
+            "newest" => LotSort.Newest,
+            "match" => LotSort.Match,
+            var other => Invalid(LotSort.EndAt, "sort", $"sort must be 'endAt', 'budget', 'newest' or 'match', not '{other}'", issues),
         };
 
         var page = Integer(query, "page", DefaultPage, min: 1, max: int.MaxValue, issues);
         var pageSize = Integer(query, "pageSize", DefaultPageSize, min: 1, max: MaxPageSize, issues);
         var profile = ParseProfile(query, issues);
+        var closingInDays = Integer(query, "closingInDays", 0, min: 1, max: MaxClosingInDays, issues);
+
+        var verdict = Single(query, "verdict", issues) switch
+        {
+            null => (Verdict?)null,
+            "KIR" => Verdict.Kir,
+            "EHTIYOT_BOL" => Verdict.EhtiyotBol,
+            "KIRMA" => Verdict.Kirma,
+            var other => Invalid((Verdict?)null, "verdict", $"verdict must be 'KIR', 'EHTIYOT_BOL' or 'KIRMA', not '{other}'", issues),
+        };
+
+        if ((sort == LotSort.Match || verdict is not null) && !query.ContainsKey(ProfileCategories))
+        {
+            issues.Add(new("profile", IssueCodes.Custom, "sort=match and verdict need the three profile parameters"));
+        }
 
         if (issues.Count > 0)
         {
             throw new RequestValidationException(issues);
         }
 
-        return new ListLotsQuery(category, region, status, sort, page, pageSize, profile);
+        return new ListLotsQuery(
+            category, region, status, sort, page, pageSize, profile, closingInDays == 0 ? null : closingInDays, verdict);
     }
 
     private static Profile? ParseProfile(Dictionary<string, StringValues> query, List<ValidationIssue> issues)

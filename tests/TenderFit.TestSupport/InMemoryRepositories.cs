@@ -47,10 +47,18 @@ public sealed class InMemoryLotRepository(InMemoryDatabase db) : ILotRepository
             query = query.Where(tender => tender.EndAt > criteria.Now);
         }
 
+        if (criteria.ClosingBefore is { } closingBefore)
+        {
+            query = query.Where(tender => tender.EndAt <= closingBefore);
+        }
+
         var matching = query.ToList();
-        var ordered = criteria.Sort == LotSort.Budget
-            ? matching.OrderByDescending(tender => tender.EstimatedCost).ThenBy(tender => tender.Id)
-            : matching.OrderBy(tender => tender.EndAt).ThenBy(tender => tender.Id);
+        var ordered = criteria.Sort switch
+        {
+            LotSort.Budget => matching.OrderByDescending(tender => tender.EstimatedCost).ThenBy(tender => tender.Id),
+            LotSort.Newest => matching.OrderByDescending(tender => tender.StartAt).ThenBy(tender => tender.Id),
+            _ => matching.OrderBy(tender => tender.EndAt).ThenBy(tender => tender.Id),
+        };
 
         var page = ordered.Skip((criteria.Page - 1) * criteria.PageSize).Take(criteria.PageSize).ToList();
         return Task.FromResult(new PagedResult<Tender>(page, matching.Count));

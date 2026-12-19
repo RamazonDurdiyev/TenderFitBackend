@@ -28,12 +28,20 @@ internal sealed class LotRepository(TenderFitDbContext db) : ILotRepository
             query = query.Where(tender => tender.EndAt > criteria.Now);
         }
 
+        if (criteria.ClosingBefore is { } closingBefore)
+        {
+            query = query.Where(tender => tender.EndAt <= closingBefore);
+        }
+
         var total = await query.CountAsync(cancellationToken);
 
         // Ties are broken by id so pages never overlap or skip rows.
-        var ordered = criteria.Sort == LotSort.Budget
-            ? query.OrderByDescending(tender => tender.EstimatedCost).ThenBy(tender => tender.Id)
-            : query.OrderBy(tender => tender.EndAt).ThenBy(tender => tender.Id);
+        var ordered = criteria.Sort switch
+        {
+            LotSort.Budget => query.OrderByDescending(tender => tender.EstimatedCost).ThenBy(tender => tender.Id),
+            LotSort.Newest => query.OrderByDescending(tender => tender.StartAt).ThenBy(tender => tender.Id),
+            _ => query.OrderBy(tender => tender.EndAt).ThenBy(tender => tender.Id),
+        };
 
         var items = await ordered
             .Skip((criteria.Page - 1) * criteria.PageSize)

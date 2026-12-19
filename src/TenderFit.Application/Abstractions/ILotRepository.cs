@@ -22,6 +22,15 @@ public enum LotSort
 
     /// <summary>Budget, largest first.</summary>
     Budget,
+
+    /// <summary>Publication start, latest first.</summary>
+    Newest,
+
+    /// <summary>
+    /// Best fit for a profile: verdict, then number of good signals, then deadline. Needs verdicts,
+    /// so the use case orders these; repositories return them by deadline.
+    /// </summary>
+    Match,
 }
 
 /// <summary>Filter, order and page of a lot listing.</summary>
@@ -32,6 +41,7 @@ public enum LotSort
 /// <param name="Page">1-based page number.</param>
 /// <param name="PageSize">Lots per page.</param>
 /// <param name="Now">The instant that decides "open".</param>
+/// <param name="ClosingBefore">Only lots whose deadline is at or before this instant.</param>
 public sealed record LotListCriteria(
     string? Category,
     string? Region,
@@ -39,7 +49,8 @@ public sealed record LotListCriteria(
     LotSort Sort,
     int Page,
     int PageSize,
-    DateTimeOffset Now);
+    DateTimeOffset Now,
+    DateTimeOffset? ClosingBefore = null);
 
 /// <summary>Tender counts for the overview. Everything but <see cref="Total"/> counts open lots.</summary>
 /// <param name="Total">All imported lots.</param>

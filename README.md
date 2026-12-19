@@ -50,7 +50,7 @@ variables win). The API and CLI refuse to start on an invalid value, naming ever
 | Endpoint | |
 |---|---|
 | `GET /api/reference` | Categories, regions and defaults for the profile screen |
-| `GET /api/lots` | Lots (open by default), filters, paging; verdict badges when the three profile parameters are sent |
+| `GET /api/lots` | Lots (open by default), paging; filters `category`, `region`, `closingInDays` (1–90), `verdict`; `sort` = `endAt` \| `newest` \| `budget` \| `match`; verdict badges when the three profile parameters are sent (`verdict` and `sort=match` require them) |
 | `GET /api/lots/{ref}` | One lot by id (`529731`) or 14-digit display number |
 | `POST /api/lots/{ref}/verdict` | Verdict, six signals, similar deals and checklist for a profile; stores nothing |
 | `GET /api/stats/overview` | Counts of the imported data |
