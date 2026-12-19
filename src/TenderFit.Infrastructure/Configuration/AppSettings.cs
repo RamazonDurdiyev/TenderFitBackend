@@ -17,7 +17,7 @@ namespace TenderFit.Infrastructure.Configuration;
 /// <param name="Clock">The clock (<c>APP_CLOCK</c>).</param>
 /// <param name="LogLevel">Minimum log level (<c>LOG_LEVEL</c>).</param>
 public sealed record AppSettings(
-    string ConnectionString,
+    string? ConnectionString,
     int ApiPort,
     string WebOrigin,
     string SnapshotDirectory,
@@ -37,12 +37,14 @@ public sealed record AppSettings(
     /// Reads and validates every setting. Throws <see cref="ConfigurationException"/> listing
     /// all problems at once.
     /// </summary>
-    public static AppSettings Load(IConfiguration configuration)
+    public static AppSettings Load(IConfiguration configuration, bool requireDatabase = true)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         List<string> errors = [];
 
-        var (connectionString, databaseError) = DatabaseUrl.Parse(configuration["DATABASE_URL"]);
+        // Without a database the API serves the snapshot files from memory (see AddInMemoryData).
+        var skipDatabase = !requireDatabase && string.IsNullOrWhiteSpace(configuration["DATABASE_URL"]);
+        var (connectionString, databaseError) = skipDatabase ? (null, null) : DatabaseUrl.Parse(configuration["DATABASE_URL"]);
         AddError(errors, databaseError);
 
         var apiPort = ParsePort(configuration["API_PORT"], errors);
@@ -51,7 +53,7 @@ public sealed record AppSettings(
         var clock = ParseClock(configuration["APP_CLOCK"], errors);
         var logLevel = ParseLogLevel(configuration["LOG_LEVEL"], errors);
 
-        if (errors.Count > 0 || connectionString is null)
+        if (errors.Count > 0 || (connectionString is null && !skipDatabase))
         {
             throw new ConfigurationException(errors);
         }

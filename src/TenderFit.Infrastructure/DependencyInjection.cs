@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using TenderFit.Application.Abstractions;
 using TenderFit.Application.Ingestion;
+using TenderFit.Infrastructure.InMemory;
 using TenderFit.Infrastructure.Persistence;
 using TenderFit.Infrastructure.Persistence.Repositories;
 using TenderFit.Infrastructure.Snapshots;
@@ -22,6 +23,23 @@ public static class DependencyInjection
         services.AddScoped<IDatabaseHealth, DatabaseHealth>();
         services.AddScoped<IImportStore, ImportStore>();
         services.AddScoped<DatabaseMigrator>();
+        return services;
+    }
+
+    /// <summary>
+    /// No database: the latest snapshot under <paramref name="snapshotDirectory"/> is read and
+    /// converted once, on first use, and the repositories answer from memory.
+    /// </summary>
+    public static IServiceCollection AddInMemoryData(this IServiceCollection services, string snapshotDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(snapshotDirectory);
+        services.AddSingleton(provider => new InMemoryDataStore(
+            new SnapshotFileReader(snapshotDirectory),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<InMemoryDataStore>>()));
+        services.AddScoped<ISnapshotRunRepository, InMemorySnapshotRunRepository>();
+        services.AddScoped<ILotRepository, InMemoryLotRepository>();
+        services.AddScoped<IDealRepository, InMemoryDealRepository>();
+        services.AddScoped<IDatabaseHealth, InMemoryHealth>();
         return services;
     }
 

@@ -141,7 +141,7 @@ async Task<int> RunWithDatabaseAsync(Func<IServiceProvider, Task> command)
     builder.Services.AddSingleton(settings.Clock);
     builder.Services.AddApplication();
     builder.Services.AddIngestion();
-    builder.Services.AddPersistence(settings.ConnectionString);
+    builder.Services.AddPersistence(settings.ConnectionString ?? throw new InvalidOperationException("DATABASE_URL is required."));
     builder.Services.AddSnapshotFiles(settings.SnapshotDirectory);
 
     using var host = builder.Build();

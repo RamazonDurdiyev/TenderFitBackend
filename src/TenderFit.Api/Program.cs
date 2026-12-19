@@ -7,12 +7,21 @@ builder.Configuration.AddDotEnvFile();
 AppSettings settings;
 try
 {
-    settings = AppSettings.Load(builder.Configuration);
+    settings = AppSettings.Load(builder.Configuration, requireDatabase: false);
 }
 catch (ConfigurationException exception)
 {
     // Fail fast: the API never starts on an invalid configuration (spec 4, 10).
     await Console.Error.WriteLineAsync(exception.Message);
+    return 1;
+}
+
+if (settings.ConnectionString is null && !Directory.Exists(settings.SnapshotDirectory))
+{
+    // No database and no snapshot: every data request would fail, so refuse to start with the fix.
+    await Console.Error.WriteLineAsync(
+        $"No DATABASE_URL and no snapshot folder at '{settings.SnapshotDirectory}'. " +
+        "Set SNAPSHOT_DIR (env var or .env) to the folder holding the snapshot runs.");
     return 1;
 }
 

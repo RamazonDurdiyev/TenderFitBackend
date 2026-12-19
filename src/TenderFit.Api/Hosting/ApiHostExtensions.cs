@@ -30,7 +30,14 @@ internal static class ApiHostExtensions
         var services = builder.Services;
         services.AddSingleton(settings.Clock);
         services.AddApplication();
-        services.AddPersistence(settings.ConnectionString);
+        if (settings.ConnectionString is { } connectionString)
+        {
+            services.AddPersistence(connectionString);
+        }
+        else
+        {
+            services.AddInMemoryData(settings.SnapshotDirectory);
+        }
 
         services.Configure<JsonOptions>(options =>
         {

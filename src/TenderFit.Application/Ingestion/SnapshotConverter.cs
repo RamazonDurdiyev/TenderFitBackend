@@ -31,7 +31,7 @@ public sealed record ConversionResult(
 /// (first occurrence wins, in manifest order, so the result is deterministic), classifies
 /// titles, and derives region, outcome and ISO currency.
 /// </summary>
-internal sealed class SnapshotConverter(TitleClassifier classifier)
+public sealed class SnapshotConverter(TitleClassifier classifier)
 {
     /// <summary>Label for a status or currency that is missing altogether.</summary>
     public const string Missing = "(missing)";
